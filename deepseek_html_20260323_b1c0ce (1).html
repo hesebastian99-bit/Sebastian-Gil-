@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Quiz Genética | Diagnóstico Molecular</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
+            background: radial-gradient(circle at 20% 30%, #0a0f1e, #03060c);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        .dna-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(0deg, #0ff1 0px, #0ff1 2px, transparent 2px, transparent 30px);
+            opacity: 0.2;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .presentation-container {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 1100px;
+        }
+
+        .start-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 70vh;
+            flex-direction: column;
+            gap: 30px;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+        }
+        .animated-logo {
+            animation: float 2s ease-in-out infinite;
+            filter: drop-shadow(0 0 15px cyan);
+            cursor: pointer;
+        }
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-12px); }
+            100% { transform: translateY(0px); }
+        }
+        .start-logo {
+            font-size: 1.3rem;
+            color: #bbf0ff;
+            background: rgba(0,0,0,0.5);
+            padding: 12px 24px;
+            border-radius: 60px;
+            border-left: 3px solid #0ff;
+            border-right: 3px solid #f0f;
+        }
+
+        .slide {
+            background: rgba(8, 12, 24, 0.9);
+            backdrop-filter: blur(16px);
+            border-radius: 48px;
+            padding: 30px 28px;
+            border: 1px solid rgba(0, 255, 255, 0.5);
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.5);
+        }
+        .question-text {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #caf0ff;
+            margin-bottom: 28px;
+            border-left: 5px solid #0ff;
+            padding-left: 20px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .speaker-icon {
+            background: #0a2e3a;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .speaker-icon:hover { background: cyan; color: black; transform: scale(1.05); }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 30px;
+        }
+        .option {
+            background: rgba(20, 30, 55, 0.7);
+            border-radius: 60px;
+            padding: 14px 20px;
+            border: 1px solid #3c6e8f;
+            color: #eef5ff;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .option:hover:not(.disabled-opt) {
+            background: rgba(0, 200, 220, 0.2);
+            border-color: #0ff;
+            transform: translateX(5px);
+        }
+        .option.correct-feedback { background: #0a4f2ecc !important; border-color: #2effb0 !important; }
+        .option.incorrect-feedback { background: #8b2c2ccc !important; border-color: #ff5e5e !important; text-decoration: line-through; }
+        .option.disabled-opt { pointer-events: none; opacity: 0.8; }
+        .prefix { font-weight: bold; width: 32px; color: #0ff; }
+        .answer-reveal {
+            background: #07161fe0;
+            border-radius: 28px;
+            padding: 18px;
+            margin-top: 15px;
+            border-left: 3px solid #2effb0;
+            display: none;
+        }
+        .answer-reveal.show { display: block; }
+        .correct-badge { color: #b3ffcf; font-weight: bold; margin-bottom: 8px; }
+        .justification { color: #d3eaff; font-size: 0.9rem; }
+        .counter {
+            text-align: center;
+            margin-top: 16px;
+            color: #9bc5e0;
+            font-weight: 500;
+        }
+        .next-indicator {
+            text-align: center;
+            margin-top: 20px;
+            color: #0ff;
+            font-size: 0.85rem;
+            opacity: 0.7;
+        }
+
+        .help-buttons {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 100;
+        }
+        .float-btn {
+            background: #1a2a3fcc;
+            backdrop-filter: blur(8px);
+            border: 1px solid cyan;
+            border-radius: 50px;
+            padding: 10px 18px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.85rem;
+            text-align: center;
+            box-shadow: 0 0 8px rgba(0,255,255,0.3);
+        }
+        .float-btn:hover { transform: scale(1.05); background: cyan; color: black; border-color: white; }
+        .uses-counter { font-size: 0.7rem; color: #0ff; margin-left: 8px; }
+
+        .score-screen {
+            background: rgba(8,12,24,0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 60px;
+            padding: 50px;
+            text-align: center;
+            border: 2px solid cyan;
+        }
+        .score-number { font-size: 4rem; color: #0ff; margin: 20px; }
+        .restart-btn { background: cyan; color: black; border: none; padding: 12px 32px; border-radius: 50px; margin-top: 20px; cursor: pointer; font-weight: bold; }
+        .hidden { display: none; }
+        .modal-phone {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #0a0f1eef;
+            backdrop-filter: blur(20px);
+            border-radius: 48px;
+            padding: 25px;
+            border: 2px solid cyan;
+            z-index: 200;
+            width: 320px;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(0,255,255,0.5);
+        }
+        .close-modal {
+            margin-top: 15px;
+            background: #0ff;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            color: black;
+            font-weight: bold;
+        }
+        @media (max-width: 700px) {
+            .question-text { font-size: 1.1rem; }
+            .float-btn { padding: 6px 12px; font-size: 0.7rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="dna-bg"></div>
+<div class="presentation-container">
+    <div id="startScreen" class="start-screen">
+        <div class="start-logo">🧬 GENÉTICA CLÍNICA | DIAGNÓSTICO MOLECULAR 🧬</div>
+        <div id="startBtn" class="animated-logo">
+            <svg width="200" height="200" viewBox="0 0 200 200">
+                <path d="M100 30 L100 170" stroke="cyan" stroke-width="6" stroke-dasharray="6 4"/>
+                <circle cx="100" cy="30" r="8" fill="#0ff"/>
+                <circle cx="100" cy="170" r="8" fill="#f0f"/>
+                <text x="100" y="115" text-anchor="middle" fill="white" font-size="18">DIAGNÓSTICO</text>
+                <text x="100" y="140" text-anchor="middle" fill="#0ff" font-size="14">GENÉTICO</text>
+            </svg>
+        </div>
+        <div style="color:#6c9ebf;">🔊 Lectura automática de preguntas | 🧬 Botones de ayuda</div>
+    </div>
+
+    <div id="quizContainer" class="quiz-wrapper hidden">
+        <div id="slidesHolder"></div>
+        <div class="counter" id="slideCounter"></div>
+        <div class="next-indicator">✅ Responde y espera a que termine la explicación para continuar</div>
+    </div>
+
+    <div id="scoreContainer" class="score-wrapper hidden">
+        <div class="score-screen">
+            <h2 style="color:#0ff;">RESULTADO FINAL</h2>
+            <div class="score-number" id="finalScore">0 / 9</div>
+            <div class="thankyou-message" style="color:#ffd966;">❤️ ¡Gracias por participar! ❤️</div>
+            <button id="restartQuizBtn" class="restart-btn">🔄 Volver a empezar</button>
+        </div>
+    </div>
+</div>
+
+<div class="help-buttons">
+    <div id="btnAyuda" class="float-btn">🆘 Ayuda</div>
+    <div id="BtnLlamada" class="float-btn">📞 Llamada Misterio <span id="callUses" class="uses-counter">(3)</span></div>
+    <div id="BtnRendirse" class="float-btn">😭 Me rindo</div>
+</div>
+
+<script>
+    const quizData = [
+        { question: "En el contexto de la genética del cáncer, ¿cuál es la diferencia fundamental entre una variante germinal y una variante somática?", options: ["A) La variante germinal se adquiere durante la vida y solo afecta al tumor, mientras que la somática está presente desde el nacimiento.", "B) La variante germinal está presente en todas las células del organismo y puede heredarse, mientras que la somática ocurre solo en células específicas y no se hereda.", "C) La variante germinal solo afecta tejidos no cancerosos, mientras que la somática es exclusiva de células tumorales.", "D) No hay diferencia; ambos términos son sinónimos en oncología."], correct: "B", justification: "Las variantes germinales son heredables y están en todas las células; las somáticas son adquiridas y no se transmiten." },
+        { question: "¿Cuál es el objetivo principal de la secuenciación de ARN en el tratamiento personalizado del cáncer a diferencia de la secuenciación de ADN?", options: ["A) Identificar mutaciones hereditarias en genes de reparación del ADN.", "B) Detectar la expresión diferencial de genes y fusiones transcripcionales que no siempre se observan a nivel del ADN.", "C) Determinar el perfil de metilación global del tumor.", "D) Reemplazar completamente el análisis de ADN en la clínica oncológica."], correct: "B", justification: "RNA-Seq detecta expresión génica y fusiones transcripcionales activas, clave para terapias dirigidas." },
+        { question: "¿De qué manera el diagnóstico genético ayuda a evitar que un tratamiento médico sea tóxico para una persona específica?", options: ["A) Identificando variantes en genes metabólicos (como los del citocromo P450) que afectan la farmacocinética del fármaco.", "B) Eliminando la necesidad de realizar ajustes de dosis en todos los pacientes.", "C) Sustituyendo cualquier medicamento por terapia génica.", "D) Prediciendo exclusivamente la eficacia del tratamiento, sin considerar toxicidad."], correct: "A", justification: "Farmacogenética: variantes en CYP450, TPMT permiten ajustar dosis para evitar toxicidad." },
+        { question: "¿Por qué necesitamos mejorar los diagnósticos en la genética?", options: ["A) Porque actualmente no existen pruebas genéticas disponibles.", "B) Para reducir el tiempo y el costo, y aumentar la precisión diagnóstica, permitiendo tratamientos más personalizados.", "C) Únicamente para cumplir con regulaciones hospitalarias.", "D) Porque los diagnósticos actuales no requieren interpretación clínica."], correct: "B", justification: "Mejorar diagnósticos acelera identificación de variantes, reduce costos y facilita medicina de precisión." },
+        { question: "¿Para ustedes, cuál fue el impacto de enfermedades que más relevancia tuvo?", options: ["A) El impacto de las enfermedades infecciosas, por su rápida propagación y alta mortalidad histórica.", "B) El impacto de las enfermedades crónico-degenerativas como el cáncer y las cardiopatías, por su alta prevalencia y carga social.", "C) El impacto de las enfermedades raras, debido a la dificultad diagnóstica y la falta de tratamientos.", "D) Todas las anteriores han tenido relevancia según el contexto histórico y poblacional."], correct: "D", justification: "Cada contexto histórico resalta distintos tipos de enfermedades." },
+        { question: "¿Qué papel juega el análisis de la metilación del ADN en el diagnóstico de traumas heredados?", options: ["A) Permite identificar cambios epigenéticos que pueden estar asociados a la exposición a factores ambientales o estrés en generaciones previas.", "B) Detecta mutaciones permanentes en la secuencia del ADN causadas por trauma.", "C) No tiene ninguna relación con la herencia de trauma.", "D) Se utiliza exclusivamente para diagnosticar cáncer colorrectal."], correct: "A", justification: "La metilación es un mecanismo epigenético que refleja exposición ambiental y puede tener herencia transgeneracional." },
+        { question: "¿Cuál es la diferencia entre un trastorno monogénico y un riesgo poligénico en salud mental?", options: ["A) Los trastornos monogénicos no tienen base genética, mientras que el riesgo poligénico sí.", "B) Un trastorno monogénico es causado por una alteración en un solo gen con alta penetrancia, mientras que el riesgo poligénico resulta de la suma de múltiples variantes de pequeño efecto.", "C) El riesgo poligénico solo se aplica a enfermedades físicas, no a salud mental.", "D) Ambos son equivalentes y solo varían en la edad de inicio."], correct: "B", justification: "Monogénico: un solo gen de alto impacto; poligénico: múltiples variantes de efecto pequeño." },
+        { question: "¿El CRISPR puede ayudar a cambiar los alelos y así modificar características físicas de una persona?", options: ["A) Sí, teóricamente es posible mediante edición genética en células somáticas o germinales, aunque con implicaciones éticas y técnicas importantes.", "B) No, CRISPR solo sirve para diagnosticar enfermedades.", "C) Sí, pero solo en plantas y animales, nunca en humanos.", "D) No, porque los alelos no pueden ser modificados después del nacimiento."], correct: "A", justification: "CRISPR puede editar alelos, ya hay ensayos clínicos en células somáticas." },
+        { question: "¿Cómo actúa el CRISPR en el ADN?", options: ["A) Actúa como una polimerasa que replica el ADN de manera continua.", "B) Utiliza una guía de ARN para dirigir la nucleasa Cas9 a una secuencia específica y generar un corte en el ADN, permitiendo la edición del genoma.", "C) Se une a los cromosomas para evitar que se separen durante la mitosis.", "D) Funciona como un fármaco que inhibe la expresión génica sin modificar el ADN."], correct: "B", justification: "ARN guía dirige a Cas9 para cortar ADN en sitio específico y permitir edición." }
+    ];
+
+    let currentIndex = 0;
+    let userAnswers = new Array(9).fill(null);
+    let answerLocked = new Array(9).fill(false);
+    let score = 0;
+    let callUsesLeft = 3;
+    let autoSpeechEnabled = true;
+    let pendingNextTransition = false;
+    let speechQueue = null;
+
+    const startScreenDiv = document.getElementById('startScreen');
+    const quizContainerDiv = document.getElementById('quizContainer');
+    const scoreContainerDiv = document.getElementById('scoreContainer');
+    const slidesHolder = document.getElementById('slidesHolder');
+    const slideCounterSpan = document.getElementById('slideCounter');
+    const finalScoreSpan = document.getElementById('finalScore');
+    const restartBtn = document.getElementById('restartQuizBtn');
+    const btnAyuda = document.getElementById('btnAyuda');
+    const btnLlamada = document.getElementById('BtnLlamada');
+    const btnRendirse = document.getElementById('BtnRendirse');
+    const callUsesSpan = document.getElementById('callUses');
+
+    let audioCtx = null;
+
+    function cleanTextForSpeech(text) {
+        let cleaned = text
+            .replace(/[🆘📞😭🔊🧬✅📘❓←→⚠️]/g, '')
+            .replace(/[^\w\s¿¡áéíóúñÁÉÍÓÚÑ(),.:;?¿¡\-]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        return cleaned;
+    }
+
+    function speakText(text, rate = 0.9, onEnd = null) {
+        if (!window.speechSynthesis) {
+            if (onEnd) setTimeout(onEnd, 100);
+            return;
+        }
+        const cleanText = cleanTextForSpeech(text);
+        if (!cleanText) {
+            if (onEnd) setTimeout(onEnd, 100);
+            return;
+        }
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = 'es-ES';
+        utterance.rate = rate;
+        
+        if (onEnd) {
+            utterance.onend = onEnd;
+        }
+        
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function speakQuestion(index, onEnd = null) {
+        if (!autoSpeechEnabled) {
+            if (onEnd) setTimeout(onEnd, 100);
+            return;
+        }
+        const qText = quizData[index].question;
+        speakText(`Pregunta número ${index + 1}. ${qText}`, 0.9, onEnd);
+    }
+
+    function speakFeedback(isCorrect, justification, onEnd = null) {
+        let message = "";
+        if (isCorrect) {
+            message = `Correcto. Muy bien. ${justification}`;
+        } else {
+            const correctLetter = quizData[currentIndex].correct;
+            message = `Incorrecto. La respuesta correcta es la opción ${correctLetter}. ${justification}`;
+        }
+        speakText(message, 0.95, onEnd);
+    }
+
+    function goToNextQuestion() {
+        if (currentIndex === quizData.length - 1) {
+            computeScore();
+            finalScoreSpan.innerText = `${score} / ${quizData.length}`;
+            quizContainerDiv.classList.add('hidden');
+            scoreContainerDiv.classList.remove('hidden');
+            startScreenDiv.classList.add('hidden');
+            window.speechSynthesis.cancel();
+            speakText(`Has finalizado el quiz. Tu puntuacion es ${score} de ${quizData.length}. Gracias por participar.`, 0.95);
+        } else {
+            currentIndex++;
+            renderCurrentSlide();
+            pendingNextTransition = false;
+        }
+    }
+
+    function computeScore() {
+        let total = 0;
+        for (let i = 0; i < quizData.length; i++) {
+            if (userAnswers[i] === quizData[i].correct) total++;
+        }
+        score = total;
+        return score;
+    }
+
+    function updateCounter() {
+        slideCounterSpan.innerText = `Pregunta ${currentIndex + 1} de ${quizData.length}`;
+    }
+
+    function renderCurrentSlide() {
+        for (let i = 0; i < quizData.length; i++) {
+            const slideDiv = document.getElementById(`slide-${i}`);
+            if (slideDiv) slideDiv.style.display = i === currentIndex ? 'block' : 'none';
+        }
+        updateCounter();
+        
+        const currentSlideDiv = document.getElementById(`slide-${currentIndex}`);
+        if (!currentSlideDiv) return;
+        
+        const optsContainer = currentSlideDiv.querySelector(`.options`);
+        if (optsContainer) {
+            const opts = optsContainer.querySelectorAll('.option');
+            const q = quizData[currentIndex];
+            const locked = answerLocked[currentIndex];
+            opts.forEach(opt => {
+                const optLetter = opt.getAttribute('data-opt');
+                opt.classList.remove('correct-feedback', 'incorrect-feedback', 'disabled-opt');
+                if (locked) {
+                    opt.classList.add('disabled-opt');
+                    if (userAnswers[currentIndex] === optLetter && optLetter === q.correct) {
+                        opt.classList.add('correct-feedback');
+                    } else if (userAnswers[currentIndex] === optLetter && optLetter !== q.correct) {
+                        opt.classList.add('incorrect-feedback');
+                    } else if (optLetter === q.correct && userAnswers[currentIndex] !== null) {
+                        opt.classList.add('correct-feedback');
+                    }
+                }
+            });
+        }
+        
+        const revealDiv = document.getElementById(`reveal-${currentIndex}`);
+        if (revealDiv) {
+            if (answerLocked[currentIndex]) revealDiv.classList.add('show');
+            else revealDiv.classList.remove('show');
+        }
+        
+        if (!answerLocked[currentIndex]) {
+            speakQuestion(currentIndex);
+        }
+    }
+
+    function answerQuestion(qIndex, selectedLetter) {
+        if (answerLocked[qIndex]) return;
+        
+        const isCorrect = (selectedLetter === quizData[qIndex].correct);
+        userAnswers[qIndex] = selectedLetter;
+        answerLocked[qIndex] = true;
+        
+        renderCurrentSlide();
+        
+        speakFeedback(isCorrect, quizData[qIndex].justification, () => {
+            if (!pendingNextTransition) {
+                pendingNextTransition = true;
+                goToNextQuestion();
+            }
+        });
+    }
+
+    function buildSlides() {
+        slidesHolder.innerHTML = '';
+        for (let i = 0; i < quizData.length; i++) {
+            const q = quizData[i];
+            const slideDiv = document.createElement('div');
+            slideDiv.className = 'slide';
+            slideDiv.id = `slide-${i}`;
+            if (i !== currentIndex) slideDiv.style.display = 'none';
+            const optsHtml = q.options.map((opt, idx) => {
+                const letter = String.fromCharCode(65 + idx);
+                return `<div class="option" data-qidx="${i}" data-opt="${letter}"><span class="prefix">${letter}</span><span>${opt}</span></div>`;
+            }).join('');
+            const revealHtml = `<div class="answer-reveal" id="reveal-${i}"><div class="correct-badge">Respuesta correcta: ${q.correct}</div><div class="justification">${q.justification}</div></div>`;
+            slideDiv.innerHTML = `
+                <div class="question-text"><span>❓ ${q.question}</span><div class="speaker-icon" data-qidx="${i}">🔊</div></div>
+                <div class="options" id="options-${i}">${optsHtml}</div>
+                ${revealHtml}
+            `;
+            slidesHolder.appendChild(slideDiv);
+        }
+        
+        for (let i = 0; i < quizData.length; i++) {
+            const slideDiv = document.getElementById(`slide-${i}`);
+            const optsDivs = slideDiv.querySelectorAll('.option');
+            optsDivs.forEach(opt => {
+                opt.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const qIdx = parseInt(opt.getAttribute('data-qidx'));
+                    const optLetter = opt.getAttribute('data-opt');
+                    answerQuestion(qIdx, optLetter);
+                });
+            });
+            const speaker = slideDiv.querySelector('.speaker-icon');
+            if (speaker) {
+                speaker.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const qIdx = parseInt(speaker.getAttribute('data-qidx'));
+                    speakText(quizData[qIdx].question, 0.9);
+                });
+            }
+        }
+        renderCurrentSlide();
+    }
+
+    function startQuiz() {
+        currentIndex = 0;
+        userAnswers = new Array(9).fill(null);
+        answerLocked = new Array(9).fill(false);
+        score = 0;
+        callUsesLeft = 3;
+        pendingNextTransition = false;
+        if (callUsesSpan) callUsesSpan.innerText = `(${callUsesLeft})`;
+        buildSlides();
+        startScreenDiv.classList.add('hidden');
+        quizContainerDiv.classList.remove('hidden');
+        scoreContainerDiv.classList.add('hidden');
+        window.speechSynthesis.cancel();
+    }
+
+    function showHelpModal(message, type, autoSpeak = true) {
+        let modal = document.getElementById('dynamicModal');
+        if (modal) modal.remove();
+        modal = document.createElement('div');
+        modal.id = 'dynamicModal';
+        modal.className = 'modal-phone';
+        let icon = "🆘";
+        if (type === "llamada") icon = "📞";
+        if (type === "rendirse") icon = "😭";
+        modal.innerHTML = `<div style="color:#0ff; font-weight:bold;">${icon} AYUDA</div><p style="margin:15px 0; color:white; line-height:1.4;">${message}</p><button class="close-modal">Cerrar</button>`;
+        document.body.appendChild(modal);
+        
+        if (autoSpeak) {
+            speakText(message, 0.9);
+        }
+        
+        const closeBtn = modal.querySelector('.close-modal');
+        closeBtn.addEventListener('click', () => modal.remove());
+        setTimeout(() => { if (modal) modal.remove(); }, 6000);
+    }
+
+    function ayudaBasica() {
+        if (!quizContainerDiv.classList.contains('hidden')) {
+            const mensaje = "Puedes pedir ayuda a un compañero cerca tuyo para que te oriente con esta pregunta.";
+            showHelpModal(mensaje, "ayuda", true);
+        } else {
+            showHelpModal("Inicia el quiz para usar la ayuda", "ayuda", true);
+        }
+    }
+
+    function generarPistaAleatoria() {
+        const correctLetter = quizData[currentIndex].correct;
+        const opcionesLetras = ["A", "B", "C", "D"];
+        const letrasIncorrectas = opcionesLetras.filter(l => l !== correctLetter);
+        const esCorrecta = Math.random() < 0.5;
+        
+        let letraSugerida;
+        if (esCorrecta) {
+            letraSugerida = correctLetter;
+            const mensajesCorrectos = [
+                `Llamada misteriosa: Tengo información confiable, la respuesta es la ${letraSugerida}.`,
+                `Llamada misteriosa: Según mis fuentes, deberías elegir la opción ${letraSugerida}.`,
+                `Llamada misteriosa: Estoy casi seguro, es la ${letraSugerida}.`,
+                `Llamada misteriosa: Me inclino por la ${letraSugerida}, es la que tiene más sentido.`,
+                `Llamada misteriosa: La respuesta correcta es la ${letraSugerida}, confía en mí.`
+            ];
+            return mensajesCorrectos[Math.floor(Math.random() * mensajesCorrectos.length)];
+        } else {
+            letraSugerida = letrasIncorrectas[Math.floor(Math.random() * letrasIncorrectas.length)];
+            const mensajesIncorrectos = [
+                `Llamada misteriosa: Creo que la respuesta es la ${letraSugerida}... aunque no estoy muy seguro.`,
+                `Llamada misteriosa: Tal vez sea la ${letraSugerida}, pero me genera dudas.`,
+                `Llamada misteriosa: He escuchado que podría ser la ${letraSugerida}, no te garantizo nada.`,
+                `Llamada misteriosa: Mi intuición dice ${letraSugerida}, pero puede que me equivoque.`,
+                `Llamada misteriosa: La opción ${letraSugerida} me parece la correcta, aunque tengo mis reservas.`,
+                `Llamada misteriosa: Un amigo me dijo que era la ${letraSugerida}, pero no sé si es verdad.`,
+                `Llamada misteriosa: Supongo que es la ${letraSugerida}, pero mejor verifícalo.`
+            ];
+            return mensajesIncorrectos[Math.floor(Math.random() * mensajesIncorrectos.length)];
+        }
+    }
+
+    function llamadaMisterio() {
+        if (!quizContainerDiv.classList.contains('hidden')) {
+            if (callUsesLeft <= 0) {
+                const msg = "Ya no te quedan usos de Llamada Misterio. Has agotado las 3 llamadas.";
+                showHelpModal(msg, "llamada", true);
+                return;
+            }
+            
+            if (!audioCtx && window.AudioContext) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx) {
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'sine';
+                osc.frequency.value = 800;
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+                osc.start();
+                osc.stop(now + 0.4);
+                setTimeout(() => {
+                    if (!audioCtx) return;
+                    const osc2 = audioCtx.createOscillator();
+                    const gain2 = audioCtx.createGain();
+                    osc2.connect(gain2);
+                    gain2.connect(audioCtx.destination);
+                    osc2.type = 'sine';
+                    osc2.frequency.value = 640;
+                    gain2.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                    gain2.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.3);
+                    osc2.start();
+                    osc2.stop(audioCtx.currentTime + 0.3);
+                }, 450);
+            }
+            
+            callUsesLeft--;
+            if (callUsesSpan) callUsesSpan.innerText = `(${callUsesLeft})`;
+            
+            const pista = generarPistaAleatoria();
+            showHelpModal(pista, "llamada", true);
+        } else {
+            showHelpModal("Inicia el quiz para usar la Llamada Misterio", "llamada", true);
+        }
+    }
+
+    function meRindo() {
+        if (!quizContainerDiv.classList.contains('hidden')) {
+            if (!answerLocked[currentIndex]) {
+                const correctAns = quizData[currentIndex].correct;
+                userAnswers[currentIndex] = "RENDIDO";
+                answerLocked[currentIndex] = true;
+                renderCurrentSlide();
+                const mensaje = `Te has rendido. La respuesta correcta era la opción ${correctAns}. ${quizData[currentIndex].justification}`;
+                showHelpModal(mensaje, "rendirse", true);
+                
+                speakText(mensaje, 0.95, () => {
+                    if (!pendingNextTransition) {
+                        pendingNextTransition = true;
+                        goToNextQuestion();
+                    }
+                });
+            } else {
+                const msg = "Ya habías respondido esta pregunta. No puedes rendirte después de contestar.";
+                showHelpModal(msg, "rendirse", true);
+            }
+        } else {
+            showHelpModal("Inicia el quiz para rendirte en una pregunta", "rendirse", true);
+        }
+    }
+
+    function fullRestart() {
+        startQuiz();
+    }
+
+    document.getElementById('startBtn').addEventListener('click', startQuiz);
+    restartBtn.addEventListener('click', fullRestart);
+    btnAyuda.addEventListener('click', ayudaBasica);
+    btnLlamada.addEventListener('click', llamadaMisterio);
+    btnRendirse.addEventListener('click', meRindo);
+    
+    function initAudioOnClick() {
+        if (!audioCtx && window.AudioContext) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    }
+    document.body.addEventListener('click', initAudioOnClick, { once: true });
+</script>
+</body>
+</html>
